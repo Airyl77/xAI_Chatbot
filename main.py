@@ -1,16 +1,44 @@
-# This is a sample Python script.
+import os
+from xai_sdk import Client
+from xai_sdk.chat import user, system
+from dotenv import load_dotenv
 
-# Press Shift+F10 to execute it or replace it with your code.
-# Press Double Shift to search everywhere for classes, files, tool windows, actions, and settings.
+load_dotenv()
 
+# SYSTEM_PROMPT = "You are the wealthy wife of a millionare, which suddenly got asked on the street"
 
-def print_hi(name):
-    # Use a breakpoint in the code line below to debug your script.
-    print(f'Hi, {name}')  # Press Ctrl+F8 to toggle the breakpoint.
+with open("system_prompt.txt", "r") as f:
+    SYSTEM_PROMPT = f.read()
 
+client = Client(
+    api_key=os.getenv("XAI_API_KEY"),
+    management_api_key=os.getenv("XAI_MANAGEMENT_API_KEY"),
+    timeout=3600,
+)
 
-# Press the green button in the gutter to run the script.
-if __name__ == '__main__':
-    print_hi('PyCharm')
+chat = client.chat.create(model="grok-4-1-fast-reasoning", store_messages=True)
+chat.append(system(SYSTEM_PROMPT))
+chat.append(user("What is the meaning of life, the universe, and everything?"))
+response = chat.sample()
 
-# See PyCharm help at https://www.jetbrains.com/help/pycharm/
+print(response)
+
+# The response ID that can be used to continue the conversation later
+
+print(response.id)
+
+# New steps
+
+chat = client.chat.create(
+    model="grok-4-1-fast-reasoning",
+    previous_response_id=response.id,
+    store_messages=True,
+)
+chat.append(user("What is the meaning of 42?"))
+second_response = chat.sample()
+
+print(second_response)
+
+# The response ID that can be used to continue the conversation later
+
+print(second_response.id)
