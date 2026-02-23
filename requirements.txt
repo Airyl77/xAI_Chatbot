@@ -2,3 +2,4 @@ xai-sdk
 
 python-dotenv
 rich
+redis
