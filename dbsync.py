@@ -55,7 +55,7 @@ def get_discussion(discussion_id: str, last_n: int = 20) -> list[dict]:
 def get_user_discussions(user_id: str) -> list[str]:
     """Return all discussion IDs for a user, most recent first."""
     user_key = f"chat:user:{user_id}:discussions"
-    return client.zrange(user_key, 0, -1)  # newest first
+    return client.zrange(user_key, 0, -1, desc=True)  # newest first
 
 
 # ── Delete helpers ───────────────────────────────────────────────────────────

@@ -1,9 +1,17 @@
 import os
+import uuid
 from xai_sdk import Client
-from xai_sdk.chat import user, system
+from xai_sdk.chat import user, system, assistant
 from dotenv import load_dotenv
+from pprint import pprint
+from rich.console import Console
+from rich.markdown import Markdown
+import dbsync
 
 load_dotenv()
+user_id = "user:Test"
+disc1 = str(uuid.uuid4())  # discussion 1
+console = Console()
 
 # SYSTEM_PROMPT = "You are the wealthy wife of a millionare, which suddenly got asked on the street"
 
@@ -16,29 +24,23 @@ client = Client(
     timeout=3600,
 )
 
-chat = client.chat.create(model="grok-4-1-fast-reasoning", store_messages=True)
+chat = client.chat.create(model="grok-4-1-fast-reasoning", store_messages=False)
 chat.append(system(SYSTEM_PROMPT))
-chat.append(user("What is the meaning of life, the universe, and everything?"))
-response = chat.sample()
+dbsync.save_message(user_id, disc1, "system", SYSTEM_PROMPT)
+response = chat.sample()  # or chat.complete() / .stream() etc.
+console.print("Dolly:", Markdown(response.content))
+dbsync.save_message(user_id, disc1, "assistant", response.content)
+chat.append(assistant(response.content))
 
-print(response)
+while True:
+    user_input = input("You: ")
+    if user_input.strip().lower() in {"exit", "quit", "stop simulation"}:
+        break
 
-# The response ID that can be used to continue the conversation later
+    chat.append(user(user_input))
+    dbsync.save_message(user_id, disc1, "user", user_input)
 
-print(response.id)
-
-# New steps
-
-chat = client.chat.create(
-    model="grok-4-1-fast-reasoning",
-    previous_response_id=response.id,
-    store_messages=True,
-)
-chat.append(user("What is the meaning of 42?"))
-second_response = chat.sample()
-
-print(second_response)
-
-# The response ID that can be used to continue the conversation later
-
-print(second_response.id)
+    response = chat.sample()  # or chat.complete() / .stream() etc.
+    console.print("Dolly:", Markdown(response.content))
+    dbsync.save_message(user_id, disc1, "assistant", response.content)
+    chat.append(assistant(response.content))
